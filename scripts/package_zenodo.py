@@ -27,7 +27,7 @@ JMLR_DIR = Path("paper") / "jmlr"
 LEAN_DIR = Path("theory") / "lean"
 LEAN_SRC = LEAN_DIR / "SparTheorems"
 
-ROOT_FILES = ["README.md", "CHANGELOG.md", "VERSION", "pyproject.toml",
+ROOT_FILES = ["README.md", "SCOPE.md", "CHANGELOG.md", "VERSION", "pyproject.toml",
               "requirements.txt", "requirements-wsl.txt"]
 SOURCE_DIRS = ["core", "dataio", "runner", "scripts", "tests"]
 LEAN_FILES = ["lakefile.toml", "lean-toolchain", "lake-manifest.json",
