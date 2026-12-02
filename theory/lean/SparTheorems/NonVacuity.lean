@@ -125,17 +125,26 @@ example : ∃ (β η a b ξ : ℝ) (ew eρ ξw ξρ : ℕ → ℝ),
     max (ew 2) (joint_r β η a b * eρ 2)
       ≤ joint_rate β η a b ^ 2 * max (ew 0) (joint_r β η a b * eρ 0)
         + ξ / (1 - joint_rate β η a b) := by
-  let ew : ℕ → ℝ := fun _ => 0
-  let eρ : ℕ → ℝ := fun _ => 0
-  let ξw : ℕ → ℝ := fun _ => 0
-  let ξρ : ℕ → ℝ := fun _ => 0
-  refine ⟨1 / 5, 3 / 20, 1 / 10, 1 / 10, 1, ew, eρ, ξw, ξρ,
+  let ew : ℕ → ℝ := fun _ => 1
+  let eρ : ℕ → ℝ := fun _ => 1
+  let ξw : ℕ → ℝ := fun _ => 1 / 10
+  let ξρ : ℕ → ℝ := fun _ => 1 / 20
+  have hr_val : joint_r (1 / 5) (3 / 20) (1 / 10) (1 / 10) = 1 := by
+    unfold joint_r
+    norm_num
+  refine ⟨1 / 5, 3 / 20, 1 / 10, 1 / 10, 1 / 10, ew, eρ, ξw, ξρ,
     by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num,
     joint_rate_lt_one (1 / 5) (3 / 20) (1 / 10) (1 / 10)
       (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num),
-    fun _ => by simp [ew, eρ, ξw], fun _ => by simp [ew, eρ, ξρ],
-    fun _ => by simp [ew], fun _ => by simp [ξw, ξρ], by norm_num, ?_⟩
-  exact joint_tracking (1 / 5) (3 / 20) (1 / 10) (1 / 10) 1 ew eρ ξw ξρ
+    fun _ => by dsimp [ew, eρ, ξw]; norm_num,
+    fun _ => by dsimp [ew, eρ, ξρ]; norm_num,
+    fun _ => by dsimp [ew]; norm_num,
+    fun _ => by rw [hr_val]; dsimp [ξw, ξρ]; norm_num,
+    by norm_num, ?_⟩
+  exact joint_tracking (1 / 5) (3 / 20) (1 / 10) (1 / 10) (1 / 10) ew eρ ξw ξρ
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-    (fun _ => by simp [ew, eρ, ξw]) (fun _ => by simp [ew, eρ, ξρ])
-    (fun _ => by simp [ew]) (fun _ => by simp [ξw, ξρ]) (by norm_num) 2
+    (fun _ => by dsimp [ew, eρ, ξw]; norm_num)
+    (fun _ => by dsimp [ew, eρ, ξρ]; norm_num)
+    (fun _ => by dsimp [ew]; norm_num)
+    (fun _ => by rw [hr_val]; dsimp [ξw, ξρ]; norm_num)
+    (by norm_num) 2

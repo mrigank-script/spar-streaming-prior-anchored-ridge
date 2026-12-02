@@ -21,7 +21,7 @@ family). No probabilistic assumptions anywhere.
   has regret ≤ (w_0 - sstar)^2 / (2*eta) + eta*T*G^2/2 against any fixed
   sstar in the box, for any losses satisfying the subgradient inequality
   with gradient bound G.
-* `ogd_regret_segment` : Proposition 4(i) assembled: squared error along the
+* `ogd_regret_segment` : Proposition 8(i) assembled: squared error along the
   pull-identity segment family satisfies the subgradient identity exactly
   (gradient g_t = 2*b_t*(a_t + b_t*w_t)), hence OGD on the anchor pull
   is no-regret against any fixed pull.

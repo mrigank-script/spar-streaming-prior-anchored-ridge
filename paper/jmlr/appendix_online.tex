@@ -574,7 +574,7 @@ The proof artifact builds with the elan-managed Lean 4 \citep{demoura2021} toolc
 \emph{Artifact layout.}
 Every number in the paper is machine-printed into \texttt{results/*.csv} by the drivers above, and every figure is redrawn from those CSVs: the factorial tables (\texttt{factorial\_*}), the ablation (\texttt{ablation\_spar\_pull.csv}), the false-escalation calibration (\texttt{false\_esc.csv}), the regret scaling (\texttt{regret\_scaling.csv}), the cost table (\texttt{ops\_table.csv}), the EEG tables (\texttt{eeg\_tier1\_2*.csv}, \texttt{spar\_eeg\_2*.csv}, \texttt{bp\_tta\_2*.csv}), the estimator trajectory (\texttt{estimator\_trajectory.csv}), the real electricity stream (\texttt{stream\_electricity.csv}), and the transient strength sweep (\texttt{transient\_test.csv}).
 The offline session-EA cov-LDA method and the post-hoc ensemble (members: the cov-LDA method and the static hybrid warm fit, identifier \texttt{ens-covlda+hybrid}) regenerate from the \texttt{eeg} step's baseline pass (\texttt{scripts/bench\_eeg.py}, recorded in \texttt{eeg\_2*.csv}); all other rows regenerate from the tier-1 pass.
-The Lean material (seven module files including \texttt{NonVacuity.lean} and \texttt{TestAx.lean}, the root module, the build script, and the axiom-listing script) is under \texttt{theory/lean/}, with a theorem-by-theorem map in \texttt{SCOPE.md}.
+The Lean material (seven module files including \texttt{NonVacuity.lean} and \texttt{TestAx.lean}, the root module, the build scripts, and the axiom-listing script) is under \texttt{theory/lean/}, with a theorem-by-theorem map in \texttt{SCOPE.md}.
 
 \bibliography{references}
 

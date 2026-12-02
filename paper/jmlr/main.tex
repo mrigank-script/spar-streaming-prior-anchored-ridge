@@ -388,7 +388,7 @@ At any window and for any data, $\kappa(A + n\rho I) \le 1 + \mu_{\max}/\rho$, i
 The anchored solve never iterates an inverse, so it needs no implementation care at short windows; Section~\ref{sec:experiments} measures what happens when the standard covariance recursion does.
 \end{proposition}
 \begin{proof}
-The eigenvalues of $A + n\rho I$ lie in $[\,n\rho,\ n(\mu_{\max} + \rho)\,]$, whose ratio is $1 + \mu_{\max}/\rho$ (the pull-weight matrix identity, the anchored resolvent, and the floor nonsingularity are formalized as \texttt{pull\_matrix\_sum\_one}, \texttt{diagonal\_resolvent}, and \texttt{anchored\_det\_pos} in \texttt{Core.lean}).
+The eigenvalues of $A + n\rho I$ lie in $[\,n\rho,\ n(\mu_{\max} + \rho)\,]$, whose ratio is $1 + \mu_{\max}/\rho$ (the pull-weight matrix identity, the anchored resolvent, the floor nonsingularity, and the eigenbasis conditioning ratio are formalized as \texttt{pull\_matrix\_sum\_one}, \texttt{diagonal\_resolvent}, \texttt{anchored\_det\_pos}, and \texttt{anchored\_cond\_bound} in \texttt{Core.lean}).
 \end{proof}
 
 \begin{theorem}[Spectral retention and the streaming risk]

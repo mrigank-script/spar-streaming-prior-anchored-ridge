@@ -4,7 +4,7 @@ import Mathlib
 # SPAR (Spectrally-Adaptive Anchor Refresh): algebraic core
 
 Machine-checked algebraic core of the SPAR theory chapter
-(`paper/appendix.tex`). Every statement is pure algebra or
+(`paper/jmlr/appendix.tex`). Every statement is pure algebra or
 elementary real analysis over ℝ; no probability is mechanized.
 
 ## Table of contents
@@ -62,6 +62,7 @@ elementary real analysis over ℝ; no probability is mechanized.
 * `refresh_anchor_variance`     : steady-state anchor variance system
 * `refresh_variance_form`       : closed-form correlated solution variance
 * `refresh_variance_lt`         : strict variance reduction at every cadence
+* `refresh_variance_lb`         : lower variance endpoint Ψ ≥ (1−s)²
 * `deff_sub_plugin`             : d_eff − D(1−s̄)² = Σ(s_i−s̄)² (exact variance decomposition)
 * `deff_sub_plugin_nonneg`      : the mean-field plug-in D(1−s̄)² ≤ d_eff (Jensen lower bound)
 
@@ -334,7 +335,7 @@ theorem refresh_fixed_point (s L ν k : ℝ) (ha : 1 - s * (2 - s) ≠ 0) :
 /-- **Closed form of the affine refresh recursion**: if the anchor offsets
 follow `g_{m+1} = a·g_m + b` from `g₀`, then for every `m`
 `g_m = g* + a^m·(g₀ − g*)` with fixed point `g* = b/(1−a)` — the
-geometric convergence of Theorem 2(i) at rate `a` per refresh cycle. -/
+geometric convergence of Theorem 2 at rate `a` per refresh cycle. -/
 theorem refresh_closed_form (a b g0 gstar : ℝ) (ha : a ≠ 1)
     (hgs : gstar = b / (1 - a)) (m : ℕ)
     (g : ℕ → ℝ) (hg0 : g 0 = g0)
@@ -927,7 +928,7 @@ theorem branch_max_lipschitz (a a' b b' c c' : ℝ) :
 
 /-! ## Basis-Invariant No-Regret Comparators
 
-The projected-gradient comparator of Theorem `prop:ocowrap(i)` is a pull
+The projected-gradient comparator of Proposition 8(i) is a pull
 profile `s ∈ [0,1]^D` read in the instantaneous eigenbasis `U_t`, i.e. the
 realized physical operator `U_t diag(s) U_tᵀ`.  A *constant* profile `s ≡ c`
 is basis-invariant: `U diag(c) Uᵀ = c·I` in every orthonormal basis, so the

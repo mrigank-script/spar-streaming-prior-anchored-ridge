@@ -488,17 +488,17 @@ Using $\|z_t\|_\infty \le \|z_t\|_2 = \|x_t\|_2 \le X$ and $\|g^e_t - w^e_t\|_2 
   \;\le\; \|z_t\|_\infty\, \|g^e_t - w^e_t\|_2
   \;\le\; 2\,X W_{\max},
 \]
-and combining the two factors gives $\|\nabla_s \ell_t\|_2 \le G_b$ with $G_b = 4XW_{\max}(\sqrt 2 XW_{\max} + Y)$.
+and combining the two factors gives $\|\nabla_s \ell_t\|_2 \le G_B$ with $G_B = 4XW_{\max}(\sqrt 2 XW_{\max} + Y)$.
 
 \emph{Step 3 (projected descent).}
 The box $[0,1]^D$ has $\ell_2$-diameter $\sqrt D$, and for any comparison point $s^*$ in the box, $\|s_0 - s^*\|_2 \le \sqrt D$.
-Online projected gradient descent on convex losses against an adaptive adversary incurs regret at most
+Online projected gradient descent on convex losses against an adaptive adversary with step size $\iota = \sqrt{D}/(G_B\sqrt{T})$ incurs regret at most
 \[
-  \frac{\|s_0 - s^*\|_2^2}{2\iota} + \frac{\iota\, T\, G_b^2}{2}
-  \;\le\; G_b\sqrt{DT}
-  \;\le\; G_b\sqrt{2DT}
+  \frac{\|s_0 - s^*\|_2^2}{2\iota} + \frac{\iota\, T\, G_B^2}{2}
+  \;\le\; G_B\sqrt{DT}
+  \;\le\; G_B\sqrt{2DT}
 \]
-with the stated step size \citep{zinkevich2003}; no probabilistic assumption is used.
+\citep{zinkevich2003}; no probabilistic assumption is used.
 The comparison class contains the pure-data profile $\mathbf 0$, the pure-anchor profile $\mathbf 1$, and every fixed scalar-$\rho$ profile $s_\rho$, since all lie in the box; in physical coordinates it is the realized operator sequence $\{U_t\operatorname{diag}(s)U_t^\top\}$, whose basis-invariant sub-class is the isotropic family $\{cI\}$ (constant $s \equiv c$; \texttt{conj\_const\_diagonal}), containing $\mathbf 0$, $\mathbf 1$, and every fixed isotropic ridge. The sublinear rate is confirmed by the diagnostic OGD runs and the $\sqrt D$ premium by the dimension sweep.
 The bound is external regret against the realized loss sequence: the anchor's state makes a comparator's counterfactual anchor trajectory differ from the realized one.
 \end{proof}
@@ -555,7 +555,7 @@ The general $K$-expert mixture-convexity step $(\sum_i \pi_i u_i)^2 \le \sum_i \
 
 \medskip
 \noindent\emph{Best of both worlds.}
-Because \texttt{hedge\_regret} holds for every comparator $j$ in the pool, the frozen anchor and the best adapted window can be chosen simultaneously:
+Because \texttt{hedge\_mixture\_regret} (via \texttt{hedge\_regret}) holds for every comparator $j$ in the pool, the frozen anchor and the best adapted window can be chosen simultaneously:
 \[
   \sum_{t<T} \ell_t(\mathrm{mix}) \;\le\; \frac{1}{1-\eta M}\Bigl(\min_j L_{j,T} + \frac{\ln K}{\eta}\Bigr),
 \]
@@ -886,7 +886,7 @@ With the midpoint weight $r := \tfrac12(a/\eta_\nu + \eta_C/b)$, the interval $(
 and the error pair contracts in the weighted max-norm $\max\{e_\omega,\, r\,e_\rho\}$: the one-step bound, geometric decay, and tracking radius $\xi/(1-\gamma)$ are formalized as \texttt{joint\_step}, \texttt{joint\_geometric}, and \texttt{joint\_tracking}, with the rate lemma \texttt{joint\_rate\_lt\_one} and the weight lemmas \texttt{joint\_bounds}, \texttt{joint\_weight\_lo}, \texttt{joint\_weight\_hi}.
 
 \emph{Part (ii): the drift-mode pin.}
-When the detector's drift-active floor pins $\rho$, $e_\rho \equiv 0$ and the window error contracts at the free estimator's own rate $1-\beta$ (\texttt{joint\_geometric\_pinned}); the joint-rate specialization is \texttt{joint\_geometric\_drift\_mode}.
+When the detector's drift-active floor pins $\rho$, $e_\rho \equiv 0$ and the window error contracts at the free estimator's own rate $1-\eta_\nu$ (\texttt{joint\_geometric\_pinned}); the joint-rate specialization is \texttt{joint\_geometric\_drift\_mode}.
 The complementary one-way case (the strength target insensitive to the window) is the triangular specialization \texttt{joint\_geometric\_triangular}, with noisy tracking radius \texttt{joint\_tracking\_triangular}.
 
 \emph{Part (iii): the fluctuation bound.}
@@ -1076,7 +1076,7 @@ Proposition~\ref{prop:ocowrap}(ii) & quadratic exponential bound & \texttt{exp\_
  & $K$-expert mixture convexity & \texttt{weighted\_sum\_sq\_sub}, \texttt{weighted\_sum\_sq\_le} & Core.lean \\
  & potential step, ratio, and product bounds & \texttt{Zfun\_step}, \texttt{Zfun\_step\_bound}, \texttt{Zfun\_prod\_bound} & Hedge.lean \\
  & fixed-$\eta$ Hedge regret on realized mixture prediction loss & \texttt{hedge\_regret}, \texttt{mixLoss\_le\_mloss}, \texttt{hedge\_mixture\_regret} & Hedge.lean \\
-Proposition~\ref{prop:windup} & matrix pull identity; anchored resolvent; floor nonsingularity; conditioning ratio; effective-dimension trace & \texttt{pull\_matrix\_sum\_one}, \texttt{diagonal\_resolvent}, \texttt{anchored\_det\_pos}, \texttt{anchored\_cond\_bound}, \texttt{resolvent\_trace\_effdim} & Core.lean \\
+Proposition~\ref{prop:windup} & matrix pull identity; anchored resolvent; floor nonsingularity; eigenbasis conditioning ratio (general PSD reduction on paper); effective-dimension trace & \texttt{pull\_matrix\_sum\_one}, \texttt{diagonal\_resolvent}, \texttt{anchored\_det\_pos}, \texttt{anchored\_cond\_bound}, \texttt{resolvent\_trace\_effdim} & Core.lean \\
 Theorem~\ref{thm:closedloop} & joint $2\times2$ contraction; geometric decay; tracking radius; drift-mode, one-way (noiseless and noisy), and pinned-estimator specializations; component Lipschitz bounds & \texttt{joint\_step}, \texttt{joint\_geometric}, \texttt{joint\_tracking}, \texttt{joint\_tracking\_triangular}, \texttt{joint\_bounds}, \texttt{joint\_weight\_lo}, \texttt{joint\_weight\_hi}, \texttt{joint\_rate\_lt\_one}, \texttt{joint\_geometric\_drift\_mode}, \texttt{joint\_geometric\_triangular}, \texttt{joint\_geometric\_pinned}, \texttt{smooth\_dim\_lipschitz}, \texttt{smooth\_effdim\_lipschitz\_sum}, \texttt{branch\_max\_lipschitz} & Coupled.lean, Core.lean \\
 Propositions~\ref{prop:ergodic},~\ref{prop:fluct} & invariant measure; second-moment (Lyapunov) bound & --- (pen-and-paper, \citealp{meyn2009}) & --- \\
 \midrule
@@ -1087,7 +1087,9 @@ Props.~\ref{prop:app-map},~\ref{prop:app-emh}; Cors.~\ref{cor:app-rank},~\ref{co
 
 \subsection{Coverage and Formalization Boundary}
 The artifact contains 111 theorem and lemma declarations, all proved: 49 in \texttt{Core.lean}, 16 in \texttt{Ogd.lean}, 12 in \texttt{Hedge.lean}, 17 in \texttt{BoxD.lean}, and 17 in \texttt{Coupled.lean}, together with 9 concrete non-vacuity witnesses in \texttt{NonVacuity.lean} verifying joint satisfiability of the main theorem hypotheses.
-The formalized chain covers the pull identity, the eigenbasis decoupling, the risk-interpolation and calibration identities, the minimax core, the lag-invariance step, the finite-cadence refresh chain (rate identity, fixed point, geometric closed form, contraction, variance identities, and the lower endpoint $\Psi \ge (1-s)^2$), the moving-frame reduction and cycle-average assembly, the subgradient and box-projection steps, the 1-dimensional and full $D$-dimensional squared-loss Zinkevich regret bounds ($G_B\sqrt{2DT}$), the general $K$-expert mixture convexity and fixed-$\eta$ Hedge mixture-loss regret bound, the basis-invariant comparator lemma, the cubic window optimum together with the exact mean-field risk's two derivatives, strict convexity on $(0,2)$, and unique global optimality, the variance-floor isolation and contracted debiased dial ($0 < \beta < 2$), the spectral invariance under orthogonal conjugation and the anchored-system matrix identities (pull-weight sum, resolvent, floor nonsingularity, eigenvalue conditioning ratio, effective-dimension trace), the smooth effective-dimension Lipschitz bound, the branch-continuity lemma, the deterministic-equivalent collapse, and the coupled contraction chain, together with the exact effective-dimension decomposition of the window coefficient.
+The algebraic core covers the pull identity, eigenbasis decoupling, risk-interpolation and calibration identities, minimax core, lag-invariance step, and the finite-cadence refresh chain (rate identity, fixed point, geometric closed form, contraction, variance identities, $\Psi \ge (1-s)^2$, moving-frame reduction, and cycle-average assembly).
+The online-learning and window modules cover the subgradient and box-projection steps, the 1-dimensional and full $D$-dimensional squared-loss Zinkevich regret bounds ($G_B\sqrt{2DT}$), general $K$-expert mixture convexity and fixed-$\eta$ Hedge mixture-loss regret, basis-invariant comparators, the cubic window optimum, and the exact mean-field risk's two derivatives, strict convexity on $(0,2)$, and unique global optimality, together with the exact effective-dimension decomposition of the window coefficient and the contracted debiased dial ($0 < \beta < 2$).
+The matrix and stability modules cover spectral invariance under orthogonal conjugation, eigenbasis anchored-system identities (pull-weight sum, resolvent, floor nonsingularity, eigenvalue conditioning ratio, effective-dimension trace), smooth effective-dimension Lipschitzness, branch continuity, deterministic-equivalent collapse, and the coupled contraction chain.
 
 The probabilistic concentration step, the deterministic-equivalent convergence of Theorem~\ref{thm:rmt}, the Davis--Kahan bound, the anytime AdaHedge learning-rate schedule $\varsigma_t = \sqrt{\ln K / S_t}$, the reduction from general symmetric positive-semidefinite matrices to the eigenbasis identities, and the wiring showing SPAR's clipped empirical maps satisfy the coupled linear error bounds of \texttt{Coupled.lean} remain pen-and-paper.
 Table~\ref{tab:lean-map} and \texttt{SCOPE.md} mark each row as formalized or pen-and-paper.
@@ -1095,7 +1097,7 @@ Table~\ref{tab:lean-map} and \texttt{SCOPE.md} mark each row as formalized or pe
 No declaration introduces a custom axiom: the sources contain no \texttt{axiom}, \texttt{sorry}, or \texttt{unsafe} construct, and the headline theorems' axiom dependencies are logged in \texttt{theory/lean/axioms.log}, regenerated by \texttt{theory/lean/print\_axioms.sh}, all resting only on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
 
 \subsection{Build Recipe}
-{\sloppy The project ships its own \texttt{theory/lean/lakefile.toml}, \texttt{lean-toolchain}, \texttt{lake-manifest.json}, and root import module; \texttt{theory/lean/build\_ogd.sh} copies the sources and configuration into the lake project (default \texttt{\$HOME/SparTheorems}) and builds:\par}
+{\sloppy The project ships its own \texttt{theory/lean/lakefile.toml}, \texttt{lean-toolchain}, \texttt{lake-manifest.json}, and root import module, and builds directly from \texttt{theory/lean/} with \texttt{lake exe cache get \&\& lake build} (and \texttt{lake env lean SparTheorems/TestAx.lean} for axioms). Equivalently, \texttt{theory/lean/build\_ogd.sh} copies the sources and configuration into a standalone lake project (default \texttt{\$HOME/SparTheorems}) and builds:\par}
 \begin{quote}
 \ttfamily
 bash theory/lean/build\_ogd.sh\\
