@@ -1,4 +1,5 @@
 import Mathlib
+import SparTheorems.Core
 
 /-!
 # Hedge regret on the expert simplex (the EG-arm guarantee)
@@ -23,6 +24,9 @@ and Z t = sum_j exp(-eta * L j t).
 ### Hedge Regret
 * `hedge_regret` : Σ_t m t ≤ (L j T + ln K / η) / (1 - ηM) for any
   expert j, arbitrary adaptive losses in [0,M], no probability.
+* `mixLoss_le_mloss` : mixture squared prediction loss ≤ weighted-average expert loss.
+* `hedge_mixture_regret` : Proposition 8(ii) instantiated for squared prediction
+  losses of the EG mixture predictor at fixed learning rate η.
 -/
 
 /-! ## Exponential Bound
@@ -289,5 +293,57 @@ theorem hedge_regret (ell : Fin K → ℕ → ℝ) (η M : ℝ) (hη : 0 < η)
     nlinarith [hlp]
   field_simp
   nlinarith [hfinal, hc]
+
+/-- Squared prediction loss of expert `i` at step `t`. -/
+def predLoss (pred : Fin K → ℕ → ℝ) (y : ℕ → ℝ) (i : Fin K) (t : ℕ) : ℝ :=
+  (pred i t - y t) ^ 2
+
+/-- Mixture prediction at step `t` under EG weights over `predLoss`. -/
+def mixPred (pred : Fin K → ℕ → ℝ) (y : ℕ → ℝ) (η : ℝ) (t : ℕ) : ℝ :=
+  ∑ i, wgt (predLoss pred y) η i t * pred i t
+
+/-- Squared prediction loss of the EG mixture predictor at step `t`. -/
+def mixLoss (pred : Fin K → ℕ → ℝ) (y : ℕ → ℝ) (η : ℝ) (t : ℕ) : ℝ :=
+  (mixPred pred y η t - y t) ^ 2
+
+theorem mixPred_sub_target (pred : Fin K → ℕ → ℝ) (y : ℕ → ℝ) (η : ℝ) (t : ℕ) :
+    mixPred pred y η t - y t
+      = ∑ i, wgt (predLoss pred y) η i t * (pred i t - y t) := by
+  have hsum : ∑ i : Fin K, wgt (predLoss pred y) η i t = 1 :=
+    weights_sum_one (predLoss pred y) η t
+  unfold mixPred
+  have hpt : ∀ i : Fin K,
+      wgt (predLoss pred y) η i t * (pred i t - y t)
+        = wgt (predLoss pred y) η i t * pred i t - wgt (predLoss pred y) η i t * y t := by
+    intro i; ring
+  simp_rw [hpt, Finset.sum_sub_distrib, ← Finset.sum_mul, hsum, one_mul]
+
+/-- **K-expert mixture convexity**: the mixture predictor's squared loss never
+exceeds the weighted average of the `K` experts' squared losses. -/
+theorem mixLoss_le_mloss (pred : Fin K → ℕ → ℝ) (y : ℕ → ℝ) (η : ℝ) (t : ℕ) :
+    mixLoss pred y η t ≤ mloss (predLoss pred y) η t := by
+  unfold mixLoss mloss predLoss
+  rw [mixPred_sub_target]
+  exact weighted_sum_sq_le Finset.univ
+    (fun i => wgt (fun k s => (pred k s - y s) ^ 2) η i t)
+    (fun i => pred i t - y t)
+    (fun i _ => wgt_nonneg _ η i t)
+    (weights_sum_one _ η t)
+
+/-- **Hedge regret for the realized mixture prediction loss** (Proposition 8(ii),
+fixed learning rate `η`): for `K` experts whose squared prediction losses lie in
+`[0, M]` and `η * M < 1`, the cumulative squared loss of the EG mixture
+predictor satisfies `Σ_t ℓ_t(mix) ≤ (L j T + ln K / η) / (1 - η M)`. -/
+theorem hedge_mixture_regret (pred : Fin K → ℕ → ℝ) (y : ℕ → ℝ) (η M : ℝ)
+    (hη : 0 < η) (hbnd : ∀ i t, predLoss pred y i t ≤ M)
+    (hηM : η * M < 1) (T : ℕ) (j : Fin K) :
+    (∑ t ∈ Finset.range T, mixLoss pred y η t)
+      ≤ (Lcum (predLoss pred y) j T + Real.log (K : ℝ) / η) / (1 - η * M) := by
+  have hle : ∑ t ∈ Finset.range T, mixLoss pred y η t
+      ≤ ∑ t ∈ Finset.range T, mloss (predLoss pred y) η t :=
+    Finset.sum_le_sum (fun t _ => mixLoss_le_mloss pred y η t)
+  have hloss : ∀ i t, 0 ≤ predLoss pred y i t ∧ predLoss pred y i t ≤ M :=
+    fun i t => ⟨sq_nonneg _, hbnd i t⟩
+  exact le_trans hle (hedge_regret (predLoss pred y) η M hη hloss hηM T j)
 
 end

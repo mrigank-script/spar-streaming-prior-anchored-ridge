@@ -74,7 +74,7 @@ The separable-covariance deterministic equivalent gives the retention $q$, the r
 The formula matches Monte Carlo within $4.0\%$ across the $45$-point grid (including the rank-deficient spectrum), within $13\%$ at the method's own operating points, and within $10.0\%$ for the conflict increment; rank-deficient populations reduce exactly to their active subspace (Corollary~\ref{cor:rmt-active}).
 
 \item \emph{A formalized core.}
-The algebraic core, the finite-cadence refresh chain, the OGD and Hedge regret bounds, and the coupled contraction are formalized in Lean 4 \citep{demoura2021,mathlib2020}: 85 declarations, no \texttt{sorry}, and only the three standard axioms (Appendix~\ref{app:lean}).
+The algebraic core, the finite-cadence refresh chain, the OGD and Hedge regret bounds, and the coupled contraction are formalized in Lean 4 \citep{demoura2021,mathlib2020}: 111 declarations, 9 non-vacuity witnesses, no \texttt{sorry}, and only the three standard axioms (Appendix~\ref{app:lean}).
 
 \item \emph{A calibrated streaming method.}
 The forgetting window and the anchor strength are estimated online from residual and anchor-disagreement statistics; prior immunity is carried by the direction-selective refresh $\beta_i = 1 - s_i$ (one $\rho$ sets it), and the strength rule enters as an onset guard when the warm-up prior scale is unknown, not as a continuous tracking rule.
@@ -579,7 +579,7 @@ The Lean artifact formalizes the algebraic core, the refresh chain, the regret b
 The coupled stationary law is the unique fixed point of the composition of the two target maps, a contraction at the coupling rate $L_{\omega\rho}L_{\rho\omega}<1$; it is given by the convergent fixed-point series $\rho^*=\rho_0+\sum_{m\ge0}(\rho_{m+1}-\rho_m)$, and no single elementary closed form is available because the defining equation is transcendental.
 The stochastic law's mean is that fixed point, with second moment bounded by Proposition~\ref{prop:fluct}.
 
-\acks{The author designed the method, implemented the system, ran the experiments, and verified all results. LLM assistants (GLM-5.3, DeepSeek V4.1 Flash) were used for coding, the Lean 4 formalization, and \LaTeX{} preparation. The author is responsible for all content. Funding: none. Competing interests: none.}
+\acks{The author designed the method, implemented the system, ran the experiments, and verified all results. LLM assistants (GLM-5.3, DeepSeek V4.1 Flash, Gemini 4 Hydrogen) were used for coding, the Lean 4 formalization, and \LaTeX{} preparation. The author is responsible for all content. Funding: none. Competing interests: none.}
 
 \appendix
 \input{appendix}

@@ -18,6 +18,8 @@ elementary real analysis over ℝ; no probability is mechanized.
 ### Interpolation and Calibration
 * `convex_interp_sq`            : exact interpolation identity, excess = s(1−s)(u−d)²
 * `convex_interp_sq_le`         : squared convex combination ≤ linear interpolation
+* `weighted_sum_sq_sub`         : exact K-expert variance identity for weighted sum
+* `weighted_sum_sq_le`          : general K-expert Jensen bound for squares
 * `quadratic_calibration`       : R(s) = R_min + (v+c)(s−s*)²
 * `quadratic_calibration_delta` : δ-parameterized form (c = δ²)
 * `optimal_pull_min`           : minimal value is a lower bound
@@ -51,7 +53,10 @@ elementary real analysis over ℝ; no probability is mechanized.
 
 ### Dial Fixed-Point Dichotomy
 * `naive_dial_no_fixed_point`   : naive dial cubed value at least doubles per step
-* `debiased_dial_contraction`   : debiased dial contracts geometrically to the optimum
+* `debiased_dial_closed_form`   : exact telescoping identity for the debiased EMA
+* `debiased_dial_contraction`   : step-size range 0 < β < 2 gives |1−β| < 1 and geometric decay
+* `debiased_dial_tendsto`       : convergence of the debiased dial to ustar
+* `debiased_dial_estimator_eq`  : variance-floor subtraction isolates ν² on the cubed scale
 
 ### Correlated Finite-Cadence Variance
 * `refresh_anchor_variance`     : steady-state anchor variance system
@@ -66,6 +71,7 @@ elementary real analysis over ℝ; no probability is mechanized.
 * `pull_matrix_sum_one`        : data-pull + anchor-pull weight matrices sum to I
 * `diagonal_resolvent`         : the anchored diagonal system inverts
 * `anchored_det_pos`           : the conflict floor makes the anchored system nonsingular
+* `anchored_cond_bound`        : eigenvalue bracket and condition-number bound 1 + μ_max/ρ
 * `resolvent_trace_effdim`     : effective dimension as a resolvent trace
 
 ### Deterministic-Equivalent Fixed-Point Algebra
@@ -73,6 +79,7 @@ elementary real analysis over ℝ; no probability is mechanized.
 
 ### Smooth Effective Dimension
 * `smooth_dim_lipschitz`      : μ/(μ+ρ) is 1/ρ-Lipschitz on μ ≥ 0
+* `smooth_effdim_lipschitz_sum` : smooth effective dimension is 1/ρ-Lipschitz in ℓ₁ spectrum
 
 ### Degenerate Active Dimension and Branch Selection
 * `branch_max_lipschitz`      : the branch `max` is Lipschitz at ties
@@ -129,6 +136,35 @@ theorem convex_interp_sq_le (s u d : ℝ) (hs : 0 ≤ s) (hs' : s ≤ 1) :
   have h := convex_interp_sq s u d
   have hsd : 0 ≤ s * (1 - s) * (u - d) ^ 2 :=
     mul_nonneg (mul_nonneg hs (by linarith)) (sq_nonneg _)
+  linarith
+
+/-- **General K-expert variance identity**: for any normalized weights `∑ i ∈ T, π i = 1`,
+the excess of the weighted average of squares over the squared weighted average is
+exactly the weighted variance around the mean `ū = ∑ i ∈ T, π i * u i`. -/
+theorem weighted_sum_sq_sub {ι : Type*} (T : Finset ι) (π u : ι → ℝ)
+    (hsum : ∑ i ∈ T, π i = 1) :
+    (∑ i ∈ T, π i * (u i) ^ 2) - (∑ i ∈ T, π i * u i) ^ 2
+      = ∑ i ∈ T, π i * (u i - ∑ j ∈ T, π j * u j) ^ 2 := by
+  set m : ℝ := ∑ j ∈ T, π j * u j with hm
+  have hexp : ∑ i ∈ T, π i * (u i - m) ^ 2
+      = (∑ i ∈ T, π i * (u i) ^ 2) - 2 * m * (∑ i ∈ T, π i * u i)
+        + m ^ 2 * (∑ i ∈ T, π i) := by
+    have hpt : ∀ i, π i * (u i - m) ^ 2
+        = π i * (u i) ^ 2 - 2 * m * (π i * u i) + m ^ 2 * π i := by
+      intro i; ring
+    simp_rw [hpt]
+    rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
+  rw [hexp, hsum, ← hm]
+  ring
+
+/-- **General K-expert Jensen inequality for squares**: for any nonnegative weights
+`π` summing to `1` over `T`, `(∑ i ∈ T, π i * u i)² ≤ ∑ i ∈ T, π i * (u i)²`. -/
+theorem weighted_sum_sq_le {ι : Type*} (T : Finset ι) (π u : ι → ℝ)
+    (hnn : ∀ i ∈ T, 0 ≤ π i) (hsum : ∑ i ∈ T, π i = 1) :
+    (∑ i ∈ T, π i * u i) ^ 2 ≤ ∑ i ∈ T, π i * (u i) ^ 2 := by
+  have hdiff := weighted_sum_sq_sub T π u hsum
+  have hvar : 0 ≤ ∑ i ∈ T, π i * (u i - ∑ j ∈ T, π j * u j) ^ 2 :=
+    Finset.sum_nonneg (fun i hi => mul_nonneg (hnn i hi) (sq_nonneg _))
   linarith
 
 /-- **Calibration identity**: the per-direction risk
@@ -348,10 +384,9 @@ theorem naive_dial_no_fixed_point (w wstar : ℝ)
   have h5 : 0 ≤ wstar ^ 3 := by positivity
   linarith
 
-/-- **Debiased dial contraction**: with the variance-floor-subtracted
-estimator, the cubed window state converges geometrically to the optimum
-`ustar` from any initialization. -/
-theorem debiased_dial_contraction (β u0 ustar : ℝ) (m : ℕ)
+/-- **Debiased dial closed-form recurrence**: the affine EMA update
+`u (n + 1) = (1 - β) * u n + β * ustar` satisfies `u m = ustar + (1 - β)^m * (u0 - ustar)`. -/
+theorem debiased_dial_closed_form (β u0 ustar : ℝ) (m : ℕ)
     (u : ℕ → ℝ) (hu0 : u 0 = u0)
     (hrec : ∀ n, u (n + 1) = (1 - β) * u n + β * ustar) :
     u m = ustar + (1 - β) ^ m * (u0 - ustar) := by
@@ -361,6 +396,54 @@ theorem debiased_dial_contraction (β u0 ustar : ℝ) (m : ℕ)
       have hfix : (1 - β) * ustar + β * ustar = ustar := by ring
       rw [hrec, ih, pow_succ]
       linear_combination hfix
+
+/-- **Debiased dial contraction**: for step sizes in the contraction range `0 < β < 2`,
+`|1 - β| < 1` and the cubed window error decays geometrically as
+`|u m - ustar| = |1 - β|^m * |u0 - ustar|`. -/
+theorem debiased_dial_contraction (β u0 ustar : ℝ)
+    (hβ0 : 0 < β) (hβ2 : β < 2) (m : ℕ)
+    (u : ℕ → ℝ) (hu0 : u 0 = u0)
+    (hrec : ∀ n, u (n + 1) = (1 - β) * u n + β * ustar) :
+    |1 - β| < 1 ∧ |u m - ustar| = |1 - β| ^ m * |u0 - ustar| := by
+  have hrate : |1 - β| < 1 := abs_lt.mpr ⟨by linarith, by linarith⟩
+  have hcf := debiased_dial_closed_form β u0 ustar m u hu0 hrec
+  refine ⟨hrate, ?_⟩
+  have hsub : u m - ustar = (1 - β) ^ m * (u0 - ustar) := by linarith [hcf]
+  rw [hsub, abs_mul, abs_pow]
+
+/-- **Debiased dial convergence**: under `0 < β < 2`, the variance-floor-subtracted
+cubed window sequence converges to `ustar` from any initialization. -/
+theorem debiased_dial_tendsto (β u0 ustar : ℝ)
+    (hβ0 : 0 < β) (hβ2 : β < 2)
+    (u : ℕ → ℝ) (hu0 : u 0 = u0)
+    (hrec : ∀ n, u (n + 1) = (1 - β) * u n + β * ustar) :
+    Filter.Tendsto u Filter.atTop (nhds ustar) := by
+  have hrate : |1 - β| < 1 := abs_lt.mpr ⟨by linarith, by linarith⟩
+  have ht0 : Filter.Tendsto (fun m : ℕ => (1 - β) ^ m) Filter.atTop (nhds 0) :=
+    tendsto_pow_atTop_nhds_zero_of_abs_lt_one hrate
+  have hfn : u = fun m : ℕ => ustar + (1 - β) ^ m * (u0 - ustar) := by
+    ext m
+    exact debiased_dial_closed_form β u0 ustar m u hu0 hrec
+  rw [hfn]
+  have hmul := ht0.mul_const (u0 - ustar)
+  simpa using tendsto_const_nhds.add hmul
+
+/-- **Variance-floor subtraction isolates the drift energy**: at equilibrium
+`E = ν2 / w^2 + c' * w / (2 - w)`, the debiased estimate `(E - c' * w / (2 - w)) * w^2`
+recovers `ν2`, so the EMA update on `νhat` induces the affine contraction in `u = 4 * νhat / c'`. -/
+theorem debiased_dial_estimator_eq (c' ν2 w β νhat_m νhat_next : ℝ)
+    (hc' : c' ≠ 0) (hw0 : w ≠ 0) (hw2 : 2 - w ≠ 0)
+    (hE : ∀ E, E = ν2 / w ^ 2 + c' * w / (2 - w) →
+      νhat_next = (1 - β) * νhat_m + β * ((E - c' * w / (2 - w)) * w ^ 2)) :
+    4 * νhat_next / c'
+      = (1 - β) * (4 * νhat_m / c') + β * (4 * ν2 / c') := by
+  have hstep := hE (ν2 / w ^ 2 + c' * w / (2 - w)) rfl
+  have hiso : (ν2 / w ^ 2 + c' * w / (2 - w) - c' * w / (2 - w)) * w ^ 2 = ν2 := by
+    field_simp
+    ring
+  rw [hiso] at hstep
+  rw [hstep]
+  field_simp
 
 
 /-! ## Correlated Finite-Cadence Variance
@@ -690,11 +773,27 @@ theorem anchored_det_pos {n : Type*} [Fintype n] [DecidableEq n]
   rw [Matrix.det_diagonal]
   exact Finset.prod_pos (fun i _ => h i)
 
+/-- **Anchored condition-number bound (eigenbasis)**: when `0 ≤ μ i ≤ μmax`,
+`0 < n`, and `0 < ρ`, every eigenvalue of `n • (diag μ + ρ I)` lies in
+`[n * ρ, n * (μmax + ρ)]`, whose ratio equals `1 + μmax / ρ`. -/
+theorem anchored_cond_bound {ι : Type*} (μ : ι → ℝ) (n ρ μmax : ℝ)
+    (hn : 0 < n) (hρ : 0 < ρ)
+    (hμ : ∀ i, 0 ≤ μ i ∧ μ i ≤ μmax) :
+    (∀ i, n * ρ ≤ n * (μ i + ρ) ∧ n * (μ i + ρ) ≤ n * (μmax + ρ))
+      ∧ (n * (μmax + ρ)) / (n * ρ) = 1 + μmax / ρ := by
+  refine ⟨fun i => ⟨?_, ?_⟩, ?_⟩
+  · nlinarith [(hμ i).1]
+  · nlinarith [(hμ i).2]
+  · have hn0 : n ≠ 0 := ne_of_gt hn
+    have hρ0 : ρ ≠ 0 := ne_of_gt hρ
+    field_simp
+    ring
+
 /-- **Effective dimension as a resolvent trace**: `tr(diag((μᵢ+ρ)⁻¹) * diag μ) =
 Σᵢ μᵢ/(μᵢ+ρ)`, the smooth effective dimension of the strength estimator read
 off the anchored system rather than the eigenvalues of `Ā`. -/
 theorem resolvent_trace_effdim {n : Type*} [Fintype n] [DecidableEq n]
-    (μ : n → ℝ) (ρ : ℝ) :
+    (μ : n → ℝ) (ρ : ℝ) (_hμρ : ∀ i, μ i + ρ ≠ 0) :
     (Matrix.diagonal (fun i => (μ i + ρ)⁻¹) * Matrix.diagonal μ).trace
       = ∑ i, μ i / (μ i + ρ) := by
   rw [Matrix.diagonal_mul_diagonal, Matrix.trace_diagonal]
@@ -785,6 +884,21 @@ theorem smooth_dim_lipschitz (μ μ' ρ : ℝ) (hμ : 0 ≤ μ) (hμ' : 0 ≤ μ
   field_simp
   nlinarith [abs_nonneg (μ - μ'), mul_nonneg hμ hμ', mul_nonneg hμ hρ.le,
     mul_nonneg hμ' hρ.le]
+
+/-- **Smooth effective dimension Lipschitzness**: summing `smooth_dim_lipschitz` over
+all `D` eigen-directions shows `d(μ) = ∑ i, μ i / (μ i + ρ)` is `1/ρ`-Lipschitz in
+the `ℓ₁` spectral difference `∑ i, |μ i - μ' i|`. -/
+theorem smooth_effdim_lipschitz_sum {D : ℕ} (μ μ' : Fin D → ℝ) (ρ : ℝ)
+    (hμ : ∀ i, 0 ≤ μ i) (hμ' : ∀ i, 0 ≤ μ' i) (hρ : 0 < ρ) :
+    |(∑ i : Fin D, μ i / (μ i + ρ)) - (∑ i : Fin D, μ' i / (μ' i + ρ))|
+      ≤ (∑ i : Fin D, |μ i - μ' i|) / ρ := by
+  rw [← Finset.sum_sub_distrib]
+  calc |∑ i : Fin D, (μ i / (μ i + ρ) - μ' i / (μ' i + ρ))|
+      ≤ ∑ i : Fin D, |μ i / (μ i + ρ) - μ' i / (μ' i + ρ)| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i : Fin D, |μ i - μ' i| / ρ :=
+        Finset.sum_le_sum (fun i _ => smooth_dim_lipschitz (μ i) (μ' i) ρ (hμ i) (hμ' i) hρ)
+    _ = (∑ i : Fin D, |μ i - μ' i|) / ρ := by rw [← Finset.sum_div]
 
 
 /-! ## Degenerate Active Dimension and Branch Selection

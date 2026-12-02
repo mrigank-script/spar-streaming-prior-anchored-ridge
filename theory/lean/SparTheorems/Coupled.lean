@@ -41,6 +41,7 @@ when `a * b < beta * eta`).
 * `pow_le_one_of_le_one`  : auxiliary power bound.
 * `joint_tracking_gen`    : steady-state radius under bounded noise.
 * `joint_tracking`        : the main instantiation.
+* `joint_tracking_triangular` : noisy tracking radius for the one-way-coupling case (`b = 0`).
 -/
 
 /-! ## Weighted Norm
@@ -464,3 +465,34 @@ theorem joint_tracking (β η a b ξ : ℝ)
     (joint_r_pos β η a b hβ hη ha hb) rfl
     (joint_rate_lt_one β η a b hβ hη ha hb hab)
     h1 h2 hew hξ hξnn n
+
+/-- **One-way-coupling tracking radius** (`b = 0` with bounded perturbations):
+when the strength dial does not depend on the window dial, the weight
+`r = 2 * a / β` and rate `γ = max (1 - β / 2) (1 - η) < 1` give a finite
+steady-state tracking radius `ξ / (1 - γ)`. -/
+theorem joint_tracking_triangular (β η a ξ : ℝ)
+    (ew eρ ξw ξρ : ℕ → ℝ)
+    (hβ : 0 < β) (hβ1 : β ≤ 1) (hη : 0 < η) (hη1 : η ≤ 1) (ha : 0 < a)
+    (h1 : ∀ m, ew (m + 1) ≤ (1 - β) * ew m + a * eρ m + ξw m)
+    (h2 : ∀ m, eρ (m + 1) ≤ (1 - η) * eρ m + ξρ m)
+    (hew : ∀ m, 0 ≤ ew m)
+    (hξ : ∀ m, max (ξw m) ((2 * a / β) * ξρ m) ≤ ξ) (hξnn : 0 ≤ ξ)
+    (n : ℕ) :
+    max (ew n) ((2 * a / β) * eρ n)
+      ≤ (max (1 - β / 2) (1 - η)) ^ n * max (ew 0) ((2 * a / β) * eρ 0)
+        + ξ / (1 - max (1 - β / 2) (1 - η)) := by
+  have hr : 0 < 2 * a / β := div_pos (by linarith) hβ
+  have hγ : max (1 - β / 2) (1 - η)
+      = max ((1 - β) + a / (2 * a / β)) ((1 - η) + (2 * a / β) * 0) := by
+    have ha2β : a / (2 * a / β) = β / 2 := by field_simp
+    rw [ha2β, mul_zero, add_zero]
+    congr 1
+    ring
+  have hγlt : max (1 - β / 2) (1 - η) < 1 := by
+    rw [max_lt_iff]
+    constructor <;> linarith
+  have h2' : ∀ m, eρ (m + 1) ≤ 0 * ew m + (1 - η) * eρ m + ξρ m :=
+    fun m => by simpa using h2 m
+  exact joint_tracking_gen β η a 0 (2 * a / β) (max (1 - β / 2) (1 - η)) ξ
+    ew eρ ξw ξρ hβ1 hη1 (le_of_lt ha) (le_refl 0) hr hγ hγlt
+    h1 h2' hew hξ hξnn n
