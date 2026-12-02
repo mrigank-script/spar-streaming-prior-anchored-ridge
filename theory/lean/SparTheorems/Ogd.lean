@@ -21,7 +21,7 @@ family). No probabilistic assumptions anywhere.
   has regret ≤ (w_0 - sstar)^2 / (2*eta) + eta*T*G^2/2 against any fixed
   sstar in the box, for any losses satisfying the subgradient inequality
   with gradient bound G.
-* `ogd_regret_segment` : Proposition 4(i) assembled: squared error along the
+* `ogd_regret_segment` : Proposition 8(i) assembled: squared error along the
   pull-identity segment family satisfies the subgradient identity exactly
   (gradient g_t = 2*b_t*(a_t + b_t*w_t)), hence OGD on the anchor pull
   is no-regret against any fixed pull.
@@ -32,8 +32,12 @@ family). No probabilistic assumptions anywhere.
   * (2w + wstar) >= 0.
 
 ### Window Convexity
-* `window_second_deriv_pos` : the exact window risk is strictly convex on
-  (0, 2): its second derivative is strictly positive.
+* `window_second_deriv_pos` : positivity of `6ν²/w⁴ + 4c'/(2−w)³` on `(0, 2)`.
+* `windowRisk`              : exact mean-field window risk `c'·w/(2−w) + ν²/w²`.
+* `windowRisk_hasDerivAt`   : first derivative of `windowRisk` via `HasDerivAt`.
+* `windowRisk_deriv_hasDerivAt` : second derivative of `windowRisk` via `HasDerivAt`.
+* `windowRisk_strictConvexOn`   : strict convexity of `windowRisk` on `(0, 2)`.
+* `windowRisk_global_min`       : unique global optimality at the FOC `c'·w*³ = ν²·(2−w*)²`.
 -/
 
 /-! ## Subgradient Identity
@@ -302,3 +306,161 @@ theorem window_second_deriv_pos (c' ν2 w : ℝ) (hc : 0 < c') (hν : 0 < ν2)
     (hw1 : 0 < w) (hw2 : w < 2) :
     0 < 6 * ν2 / w ^ 4 + 4 * c' / (2 - w) ^ 3 := by
   positivity
+
+/-- Exact mean-field window risk `R(w) = c' * w / (2 - w) + ν2 / w²`. -/
+noncomputable def windowRisk (c' ν2 w : ℝ) : ℝ :=
+  c' * w / (2 - w) + ν2 / w ^ 2
+
+/-- First derivative of `windowRisk` on `(0, 2)`:
+`R'(w) = 2 c' / (2 - w)² - 2 ν2 / w³`. -/
+theorem windowRisk_hasDerivAt (c' ν2 w : ℝ) (hw0 : w ≠ 0) (hw2 : 2 - w ≠ 0) :
+    HasDerivAt (windowRisk c' ν2) (2 * c' / (2 - w) ^ 2 - 2 * ν2 / w ^ 3) w := by
+  have h1 : HasDerivAt (fun x : ℝ => c' * x) (0 * w + c' * 1) w :=
+    (hasDerivAt_const w c').fun_mul (hasDerivAt_id w)
+  have h2 : HasDerivAt (fun x : ℝ => 2 - x) (0 - 1) w :=
+    (hasDerivAt_const w (2 : ℝ)).fun_sub (hasDerivAt_id w)
+  have hq1 : HasDerivAt (fun x : ℝ => c' * x / (2 - x))
+      (((0 * w + c' * 1) * (2 - w) - (c' * w) * (0 - 1)) / (2 - w) ^ 2) w :=
+    h1.fun_div h2 hw2
+  have hq1' : (((0 * w + c' * 1) * (2 - w) - (c' * w) * (0 - 1)) / (2 - w) ^ 2)
+      = 2 * c' / (2 - w) ^ 2 := by
+    field_simp
+    ring
+  rw [hq1'] at hq1
+  have h3 : HasDerivAt (fun _ : ℝ => ν2) 0 w := hasDerivAt_const w ν2
+  have h4 : HasDerivAt (fun x : ℝ => x ^ 2) ((2 : ℕ) * w ^ (2 - 1) * 1) w :=
+    (hasDerivAt_id w).fun_pow 2
+  have hw2_ne : w ^ 2 ≠ 0 := pow_ne_zero 2 hw0
+  have hq2 : HasDerivAt (fun x : ℝ => ν2 / x ^ 2)
+      ((0 * w ^ 2 - ν2 * ((2 : ℕ) * w ^ (2 - 1) * 1)) / (w ^ 2) ^ 2) w :=
+    h3.fun_div h4 hw2_ne
+  have hq2' : (0 * w ^ 2 - ν2 * ((2 : ℕ) * w ^ (2 - 1) * 1)) / (w ^ 2) ^ 2
+      = -(2 * ν2 / w ^ 3) := by
+    norm_num
+    field_simp
+  rw [hq2'] at hq2
+  have hadd := hq1.fun_add hq2
+  have hval : 2 * c' / (2 - w) ^ 2 + -(2 * ν2 / w ^ 3)
+      = 2 * c' / (2 - w) ^ 2 - 2 * ν2 / w ^ 3 := by ring
+  rw [hval] at hadd
+  exact hadd
+
+/-- Second derivative of `windowRisk` on `(0, 2)`:
+`R''(w) = 6 ν2 / w⁴ + 4 c' / (2 - w)³`. -/
+theorem windowRisk_deriv_hasDerivAt (c' ν2 w : ℝ) (hw0 : w ≠ 0) (hw2 : 2 - w ≠ 0) :
+    HasDerivAt (fun x => 2 * c' / (2 - x) ^ 2 - 2 * ν2 / x ^ 3)
+      (6 * ν2 / w ^ 4 + 4 * c' / (2 - w) ^ 3) w := by
+  have h1 : HasDerivAt (fun _ : ℝ => 2 * c') 0 w := hasDerivAt_const w (2 * c')
+  have h2_inner : HasDerivAt (fun x : ℝ => 2 - x) (0 - 1) w :=
+    (hasDerivAt_const w (2 : ℝ)).fun_sub (hasDerivAt_id w)
+  have h2 : HasDerivAt (fun x : ℝ => (2 - x) ^ 2)
+      ((2 : ℕ) * (2 - w) ^ (2 - 1) * (0 - 1)) w :=
+    h2_inner.fun_pow 2
+  have h2_ne : (2 - w) ^ 2 ≠ 0 := pow_ne_zero 2 hw2
+  have hq1 : HasDerivAt (fun x : ℝ => 2 * c' / (2 - x) ^ 2)
+      ((0 * (2 - w) ^ 2 - (2 * c') * ((2 : ℕ) * (2 - w) ^ (2 - 1) * (0 - 1)))
+        / ((2 - w) ^ 2) ^ 2) w :=
+    h1.fun_div h2 h2_ne
+  have hq1' : (0 * (2 - w) ^ 2 - (2 * c') * ((2 : ℕ) * (2 - w) ^ (2 - 1) * (0 - 1)))
+      / ((2 - w) ^ 2) ^ 2 = 4 * c' / (2 - w) ^ 3 := by
+    norm_num
+    field_simp
+    ring
+  rw [hq1'] at hq1
+  have h3 : HasDerivAt (fun _ : ℝ => 2 * ν2) 0 w := hasDerivAt_const w (2 * ν2)
+  have h4 : HasDerivAt (fun x : ℝ => x ^ 3) ((3 : ℕ) * w ^ (3 - 1) * 1) w :=
+    (hasDerivAt_id w).fun_pow 3
+  have h4_ne : w ^ 3 ≠ 0 := pow_ne_zero 3 hw0
+  have hq2 : HasDerivAt (fun x : ℝ => 2 * ν2 / x ^ 3)
+      ((0 * w ^ 3 - (2 * ν2) * ((3 : ℕ) * w ^ (3 - 1) * 1)) / (w ^ 3) ^ 2) w :=
+    h3.fun_div h4 h4_ne
+  have hq2' : (0 * w ^ 3 - (2 * ν2) * ((3 : ℕ) * w ^ (3 - 1) * 1)) / (w ^ 3) ^ 2
+      = -(6 * ν2 / w ^ 4) := by
+    norm_num
+    field_simp
+    try ring
+  rw [hq2'] at hq2
+  have hsub := hq1.fun_sub hq2
+  have hval : 4 * c' / (2 - w) ^ 3 - -(6 * ν2 / w ^ 4)
+      = 6 * ν2 / w ^ 4 + 4 * c' / (2 - w) ^ 3 := by ring
+  rwa [hval] at hsub
+
+/-- **Strict convexity of the exact window risk on `(0, 2)`**: proved by
+differentiating `windowRisk` twice via `HasDerivAt` and applying `strictConvexOn_of_deriv2_pos`. -/
+theorem windowRisk_strictConvexOn (c' ν2 : ℝ) (hc : 0 < c') (hν : 0 < ν2) :
+    StrictConvexOn ℝ (Set.Ioo 0 2) (windowRisk c' ν2) := by
+  apply strictConvexOn_of_deriv2_pos (convex_Ioo 0 2)
+  · exact fun x hx => (windowRisk_hasDerivAt c' ν2 x (ne_of_gt hx.1)
+      (by linarith [hx.2])).continuousAt.continuousWithinAt
+  · intro x hx
+    have hx' : x ∈ Set.Ioo (0 : ℝ) 2 := interior_subset hx
+    have hev : deriv (windowRisk c' ν2)
+        =ᶠ[nhds x] fun y => 2 * c' / (2 - y) ^ 2 - 2 * ν2 / y ^ 3 := by
+      filter_upwards [isOpen_Ioo.mem_nhds hx'] with y hy
+      exact (windowRisk_hasDerivAt c' ν2 y (ne_of_gt hy.1) (by linarith [hy.2])).deriv
+    have hd2 : deriv (deriv (windowRisk c' ν2)) x = 6 * ν2 / x ^ 4 + 4 * c' / (2 - x) ^ 3 := by
+      rw [hev.deriv_eq]
+      exact (windowRisk_deriv_hasDerivAt c' ν2 x (ne_of_gt hx'.1) (by linarith [hx'.2])).deriv
+    change 0 < deriv (deriv (windowRisk c' ν2)) x
+    rw [hd2]
+    exact window_second_deriv_pos c' ν2 x hc hν hx'.1 hx'.2
+
+/-- **Unique global optimality of the exact window risk on `(0, 2)`**: any
+`wstar ∈ (0, 2)` satisfying the first-order condition `c' * wstar³ = ν2 * (2 - wstar)²`
+strictly minimizes `windowRisk c' ν2` over `(0, 2)`. -/
+theorem windowRisk_global_min (c' ν2 wstar w : ℝ) (hc : 0 < c') (hν : 0 < ν2)
+    (hwstar : wstar ∈ Set.Ioo 0 2) (hw : w ∈ Set.Ioo 0 2) (hne : w ≠ wstar)
+    (hfoc : c' * wstar ^ 3 = ν2 * (2 - wstar) ^ 2) :
+    windowRisk c' ν2 wstar < windowRisk c' ν2 w := by
+  set f := windowRisk c' ν2
+  set f' := fun x : ℝ => 2 * c' / (2 - x) ^ 2 - 2 * ν2 / x ^ 3
+  have hfoc0 : f' wstar = 0 := by
+    dsimp [f']
+    have h1 : wstar ≠ 0 := ne_of_gt hwstar.1
+    have h2 : 2 - wstar ≠ 0 := by linarith [hwstar.2]
+    field_simp
+    nlinarith [hfoc]
+  have hmono : StrictMonoOn f' (Set.Ioo 0 2) := by
+    apply strictMonoOn_of_hasDerivWithinAt_pos (convex_Ioo 0 2)
+    · exact fun x hx => (windowRisk_deriv_hasDerivAt c' ν2 x (ne_of_gt hx.1)
+        (by linarith [hx.2])).continuousAt.continuousWithinAt
+    · intro x hx
+      have hx' := interior_subset hx
+      exact (windowRisk_deriv_hasDerivAt c' ν2 x (ne_of_gt hx'.1)
+        (by linarith [hx'.2])).hasDerivWithinAt
+    · intro x hx
+      have hx' := interior_subset hx
+      exact window_second_deriv_pos c' ν2 x hc hν hx'.1 hx'.2
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · have hmvt : ∃ c ∈ Set.Ioo w wstar, f' c = (f wstar - f w) / (wstar - w) := by
+      apply exists_hasDerivAt_eq_slope f f' hlt
+      · exact fun x hx => (windowRisk_hasDerivAt c' ν2 x (ne_of_gt (lt_of_lt_of_le hw.1 hx.1))
+          (by linarith [hx.2, hwstar.2])).continuousAt.continuousWithinAt
+      · exact fun x hx => windowRisk_hasDerivAt c' ν2 x (ne_of_gt (lt_trans hw.1 hx.1))
+          (by linarith [hx.2, hwstar.2])
+    obtain ⟨c, hcI, hslope⟩ := hmvt
+    have hc_in : c ∈ Set.Ioo 0 2 := ⟨lt_trans hw.1 hcI.1, lt_trans hcI.2 hwstar.2⟩
+    have hfc_lt : f' c < 0 := by
+      rw [← hfoc0]
+      exact hmono hc_in hwstar hcI.2
+    have hnum : f wstar - f w < 0 := by
+      have hpos : 0 < wstar - w := sub_pos.mpr hlt
+      rw [hslope, div_lt_iff₀ hpos, zero_mul] at hfc_lt
+      exact hfc_lt
+    linarith
+  · have hmvt : ∃ c ∈ Set.Ioo wstar w, f' c = (f w - f wstar) / (w - wstar) := by
+      apply exists_hasDerivAt_eq_slope f f' hgt
+      · exact fun x hx => (windowRisk_hasDerivAt c' ν2 x (ne_of_gt (lt_of_lt_of_le hwstar.1 hx.1))
+          (by linarith [hx.2, hw.2])).continuousAt.continuousWithinAt
+      · exact fun x hx => windowRisk_hasDerivAt c' ν2 x (ne_of_gt (lt_trans hwstar.1 hx.1))
+          (by linarith [hx.2, hw.2])
+    obtain ⟨c, hcI, hslope⟩ := hmvt
+    have hc_in : c ∈ Set.Ioo 0 2 := ⟨lt_trans hwstar.1 hcI.1, lt_trans hcI.2 hw.2⟩
+    have hfc_pos : 0 < f' c := by
+      rw [← hfoc0]
+      exact hmono hwstar hc_in hcI.1
+    have hnum : 0 < f w - f wstar := by
+      have hpos : 0 < w - wstar := sub_pos.mpr hgt
+      rw [hslope, lt_div_iff₀ hpos, zero_mul] at hfc_pos
+      exact hfc_pos
+    linarith

@@ -191,16 +191,52 @@ journal line and editor field but keeps the identical layout.
 
 ## 5. Lean artifact (optional)
 
-The proofs in `theory/lean/SparTheorems/` build with Lean 4 + Mathlib via
-elan/lake, in WSL or any Linux/macOS box:
+The Lean 4 formalization under `theory/lean/SparTheorems/` builds directly with
+`lake` (111 proved theorem/lemma declarations, 9 non-vacuity witnesses in
+`NonVacuity.lean`, no `sorry` or custom axioms):
 
 ```bash
-bash theory/lean/build_ogd.sh      # copies the sources into $HOME/SparTheorems and builds
-bash theory/lean/print_axioms.sh   # prints the axioms each headline theorem rests on
+cd theory/lean
+lake exe cache get
+lake build
+lake env lean SparTheorems/TestAx.lean   # prints axiom dependencies (standard axioms only)
 ```
 
-Set `SPAR_PROJECT` to build into a different lake project directory. First-time
-setup (`lakefile.toml`, `lake exe cache get`) is given in the appendix recipe.
+Convenience wrappers for copying into a separate directory (`$HOME/SparTheorems`,
+overridable via `SPAR_PROJECT`) are also provided:
+
+```bash
+bash theory/lean/build_ogd.sh      # copies sources into $SPAR_PROJECT and runs lake build
+bash theory/lean/print_axioms.sh   # runs TestAx.lean inside $SPAR_PROJECT
+```
+
+Automated CI runs `lake build`, `axiom-audit`, and `TestAx.lean` on every push
+and pull request (`.github/workflows/lean-ci.yml`).
+
+### Paper-to-Lean Correspondence
+
+See [`SCOPE.md`](SCOPE.md) for the full theorem-by-theorem mapping, file:line
+locations, formalization boundary, and AI-assistance provenance note. Summary of
+headline mappings:
+
+| Paper Claim | Lean Declaration(s) | File | Status |
+|---|---|---|---|
+| Eq. `(1)` (Pull identity) | `pull_identity`, `pull_identity_general`, `eigenbasis_pull_identity` | `Core.lean` | Formalized |
+| Lemma 1 & Theorem 2 (`thm:cadence`) | `lag_invariance`, `refresh_closed_form`, `cycle_lag_assembly`, `refresh_variance_lt`, `refresh_variance_lb` | `Core.lean` | Refresh chain formalized; AR(1) covariance on paper |
+| Theorem 3 (`thm:window`) | `window_optimum`, `windowRisk_strictConvexOn`, `windowRisk_global_min`, `deff_sub_plugin`, `debiased_dial_contraction`, `debiased_dial_tendsto` | `Ogd.lean`, `Core.lean` | Mean-field optima, Jensen gap, and contracted dial ($0<\beta<2$) formalized |
+| Propositions 5–6 (`prop:conflict`, `prop:minimax`) | `quadratic_calibration`, `optimal_pull_attained`, `pull_inverse`, `minimax_lower`, `safety_threshold` | `Core.lean` | Formalized (minimax monotonicity on paper) |
+| Proposition 8(i) (`prop:ocowrap`) | `ogd_regret_segment`, `ogd_regret_box_D`, `ogd_regret_sq_loss_D`, `ogd_regret_sq_loss_D_opt`, `conj_const_diagonal` | `Ogd.lean`, `BoxD.lean`, `Core.lean` | 1D & full $D$-dim squared-loss regret $G_B\sqrt{2DT}$ formalized |
+| Proposition 8(ii) (`prop:ocowrap`) | `weighted_sum_sq_le`, `hedge_regret`, `mixLoss_le_mloss`, `hedge_mixture_regret` | `Core.lean`, `Hedge.lean` | Fixed-$\eta$ mixture loss formalized; AdaHedge schedule on paper |
+| Proposition 9 (`prop:windup`) | `diagonal_resolvent`, `anchored_det_pos`, `anchored_cond_bound` | `Core.lean` | Eigenbasis conditioning formalized; general PSD on paper |
+| Theorem 10 (`thm:rmt`) | `de_collapse` | `Core.lean` | Renormalization identity formalized; DE convergence on paper |
+| Theorem 11 (`thm:closedloop`) | `joint_rate_lt_one`, `joint_step`, `joint_geometric`, `joint_tracking`, `joint_tracking_triangular`, `smooth_effdim_lipschitz_sum` | `Coupled.lean`, `Core.lean` | Abstract $2\times 2$ contraction formalized; SPAR map wiring & Part (iii) on paper |
+
+Scope note: probabilistic concentration (Proposition 7), RMT convergence (Theorem
+10, Corollary 19), Davis--Kahan bounds, Markov/Lyapunov ergodicity (Propositions
+21–22), and the derivation linking SPAR's clipped empirical maps to the abstract
+linear bounds in `Coupled.lean` remain pen-and-paper (see [`SCOPE.md`](SCOPE.md)).
+LLM assistants (GLM-5.3, DeepSeek V4.1 Flash, Gemini 4 Hydrogen) assisted with
+Lean 4 proof drafting under author design and verification.
 
 ## 6. GPU backprop baselines (optional)
 

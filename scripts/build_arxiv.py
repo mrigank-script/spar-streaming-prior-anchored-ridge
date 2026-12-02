@@ -103,6 +103,12 @@ def main() -> int:
         for fig in sorted((OUT / "figures").glob("*.pdf")):
             z.write(fig, "figures/" + fig.name)
     print("wrote", zip_path.relative_to(ROOT))
+
+    # Leave dist/arxiv/ containing only clean arXiv-uploadable sources + figures.
+    for artifact in ["main.pdf", "main.aux", "main.log", "main.out", "main.blg"]:
+        f = OUT / artifact
+        if f.exists():
+            f.unlink()
     return 0
 
 

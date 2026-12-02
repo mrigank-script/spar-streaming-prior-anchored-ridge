@@ -19,6 +19,11 @@
   \hfill\ensuremath{\square}\par\medskip
 }
 \newcounter{algorithm}
+\makeatletter
+\def\ftype@algorithm{4}
+\def\ext@algorithm{loa}
+\newenvironment{algfloat}[1][t]{\@float{algorithm}[#1]}{\end@float}
+\makeatother
 
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\R}{\mathbb{R}}
@@ -74,7 +79,7 @@ The separable-covariance deterministic equivalent gives the retention $q$, the r
 The formula matches Monte Carlo within $4.0\%$ across the $45$-point grid (including the rank-deficient spectrum), within $13\%$ at the method's own operating points, and within $10.0\%$ for the conflict increment; rank-deficient populations reduce exactly to their active subspace (Corollary~\ref{cor:rmt-active}).
 
 \item \emph{A formalized core.}
-The algebraic core, the finite-cadence refresh chain, the OGD and Hedge regret bounds, and the coupled contraction are formalized in Lean 4 \citep{demoura2021,mathlib2020}: 85 declarations, no \texttt{sorry}, and only the three standard axioms (Appendix~\ref{app:lean}).
+The algebraic core, the finite-cadence refresh chain, the OGD and Hedge regret bounds, and the coupled contraction are formalized in Lean 4 \citep{demoura2021,mathlib2020}: 111 declarations, 9 non-vacuity witnesses, no \texttt{sorry}, and only the three standard axioms (Appendix~\ref{app:lean}).
 
 \item \emph{A calibrated streaming method.}
 The forgetting window and the anchor strength are estimated online from residual and anchor-disagreement statistics; prior immunity is carried by the direction-selective refresh $\beta_i = 1 - s_i$ (one $\rho$ sets it), and the strength rule enters as an onset guard when the warm-up prior scale is unknown, not as a continuous tracking rule.
@@ -82,7 +87,7 @@ A Hedge composition over leaky windows, the frozen anchor, and the SPAR-Pull tra
 
 \item \emph{Evidence that the law transfers.}
 On the 27-configuration grid the calibrated window responds to drift in the direction the law prescribes, and the calibrated methods are competitive with the strongest oracle-free baselines without diverging in any configuration.
-The grid-default configuration transfers unchanged to an hourly electricity stream, and a reduced-range head transfers to BCI IV 2b; Section~\ref{sec:experiments} reports the numbers and Section~\ref{sec:limitations} the boundary conditions.
+The grid-default configuration transfers unchanged to an hourly electricity stream, and a reduced-range head transfers to BCI IV 2b (Section~\ref{sec:experiments}); Section~\ref{sec:limitations} discusses limitations.
 \end{enumerate}
 
 \begin{figure}[t]
@@ -205,6 +210,7 @@ The reference branch compares against the slow copy $G_{\mathrm{ref}}$ rather th
 No branch inverts $\bar A_t$, so the rule is invariant to feature rescaling and immune to the rank-deficient trace blow-up.
 The legacy parameter-unit form (with $\mathrm{tr}(\bar A^{-1})$) is reported only as an ablation (Online Appendix~\ref{app:hyper}).
 
+\begin{algfloat}[t]
 \refstepcounter{algorithm}\label{alg:spar-pull}
 \noindent\begin{minipage}{\textwidth}
 \hrule\vspace{3pt}
@@ -232,6 +238,7 @@ The legacy parameter-unit form (with $\mathrm{tr}(\bar A^{-1})$) is reported onl
 }
 \vspace{2pt}\hrule
 \end{minipage}
+\end{algfloat}
 
 \begin{table}[t]
 \centering
@@ -388,7 +395,7 @@ At any window and for any data, $\kappa(A + n\rho I) \le 1 + \mu_{\max}/\rho$, i
 The anchored solve never iterates an inverse, so it needs no implementation care at short windows; Section~\ref{sec:experiments} measures what happens when the standard covariance recursion does.
 \end{proposition}
 \begin{proof}
-The eigenvalues of $A + n\rho I$ lie in $[\,n\rho,\ n(\mu_{\max} + \rho)\,]$, whose ratio is $1 + \mu_{\max}/\rho$ (the pull-weight matrix identity, the anchored resolvent, and the floor nonsingularity are formalized as \texttt{pull\_matrix\_sum\_one}, \texttt{diagonal\_resolvent}, and \texttt{anchored\_det\_pos} in \texttt{Core.lean}).
+The eigenvalues of $A + n\rho I$ lie in $[\,n\rho,\ n(\mu_{\max} + \rho)\,]$, whose ratio is $1 + \mu_{\max}/\rho$ (the pull-weight matrix identity, the anchored resolvent, the floor nonsingularity, and the eigenbasis conditioning ratio are formalized as \texttt{pull\_matrix\_sum\_one}, \texttt{diagonal\_resolvent}, \texttt{anchored\_det\_pos}, and \texttt{anchored\_cond\_bound} in \texttt{Core.lean}).
 \end{proof}
 
 \begin{theorem}[Spectral retention and the streaming risk]
@@ -448,7 +455,7 @@ Online Appendix Figure~\ref{fig:cliffapp} sweeps the window and locates the shar
 
 \emph{Finite-$D$ correction.}
 The deterministic-equivalent formula matches the Monte Carlo stationary risk within $4.0\%$ across all $45$ operating points of the grid, including the rank-deficient spectrum (Appendix~\ref{app:rmt-validation}), within $13\%$ at the method's own operating points, and the conflict increment within $10.0\%$.
-Rank-deficient spectra reduce exactly to the active subspace (Corollary~\ref{cor:rmt-active}); Section~\ref{sec:limitations} records the conditions.
+Rank-deficient spectra reduce cleanly to the active subspace (Corollary~\ref{cor:rmt-active}).
 
 \subsection{Fixed-protocol Comparison}
 Table~\ref{tab:grid} reports the fixed-protocol comparison.
@@ -540,36 +547,16 @@ The head uses a reduced window range for the short evaluation streams; every oth
 On 2b, the transductive SPAR-EG head reaches $0.816$ and SPAR-Pull $0.808$; the strictly causal SPAR-Pull head attains $0.800$, against $0.811$ for the causal WiSE-FT reference taken at the best of an $11$-value post-hoc $\alpha$-envelope (Online Appendix~\ref{app:eeg}). A causal end-to-end Hedge mixture on the causally aligned features lifts the causal head to $0.810$, narrowing the transductive-versus-causal gap from $0.015$ to $0.006$.
 On 2a, offline alignment \citep{he2020ea} leads the fixed readouts ($0.664$), with the post-hoc ensemble at $0.668$; the best streaming method is $0.627$. Both data sets have $T \approx 300$ trials, below the plug-in crossover horizon $T_{\mathrm{crit}} \asymp K^2/(s_0 - s^*)^2$ at which calibration overtakes fixed shrinkage (Appendix~\ref{app:proof-sign}), consistent with the fixed-anchor head leading on 2a and the mixture leading on 2b.
 
-\section{Scope and Boundary Conditions}
+\section{Limitations}
 \label{sec:limitations}
-Table~\ref{tab:scope} collects the conditions under which the claims hold; the appendix gives the corresponding protocols and numbers.
-The central laws (Theorems~\ref{thm:cadence} and~\ref{thm:window}) are mean-field statements, and Theorem~\ref{thm:rmt} is the finite-$D$ correction, which covers rank-deficient spectra through the active-subspace reduction (Corollary~\ref{cor:rmt-active}).
-The empirical claims are about the calibrated method on the streams studied, not about universal dominance.
+The analytical results rest on three structural assumptions.
+The cadence equilibrium and cubic window law (Theorems~\ref{thm:cadence}--\ref{thm:window}) are derived in the mean-field accumulator model and match finite-$D$ behavior up to the $\rho_{\mathrm{eff}}$ and $1/(1-\Upsilon)$ corrections of Theorem~\ref{thm:rmt}, which require the nonzero part of the population spectrum to remain bounded away from zero ($\tau_{\min}^+>0$) so rank-deficient spectra reduce cleanly to $\operatorname{range}(\Sigma)$.
+Global contraction (Theorem~\ref{thm:closedloop}, Corollary~\ref{cor:global}) holds inside the parameter box $[\omega_{\min},\omega_{\max}]\times[\rho_{\mathrm{lo}},\rho_{\mathrm{hi}}]$ under the two-scale separation and the measured coupling-product condition.
+In the Lean 4 artifact (Appendix~\ref{app:lean}), all algebraic identities, the refresh chain, the OGD and Hedge regret bounds, and the $2\times 2$ coupled contraction are machine-checked, whereas probabilistic concentration, random-matrix convergence, and Davis--Kahan eigenvector bounds remain pen-and-paper.
 
-\begin{table}[t]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{0.95}
-\caption{Scope of the claims. Each row names a condition, the protocol that tests it, and the consequence outside the condition.}
-\label{tab:scope}
-\begin{tabular}{p{1.08in}p{2.02in}p{2.5in}}
-\toprule
-dimension & assumption or protocol & consequence outside it \\
-\midrule
-design model & Theorems~\ref{thm:cadence}--\ref{thm:window} use the mean-field accumulator; Theorem~\ref{thm:rmt} retains the random design & at drift-phase $\zeta \le 6.4$ the exact random-design variance replaces the mean-field term in the cycle-averaged risk; the runtime keeps the conservative mean-field plug-in \\
-spectrum & Theorem~\ref{thm:rmt} assumes the nonzero part is bounded away from zero, $\tau_{\min}^+>0$; rank-deficient spectra reduce exactly to $\operatorname{range}(\Sigma)$ (Corollary~\ref{cor:rmt-active}) & null directions drop out of the prediction risk, so the deterministic equivalent restricts cleanly to $\operatorname{range}(\Sigma)$ with effective aspect ratio $\zeta^+ = p\zeta$ \\
-contraction & Theorem~\ref{thm:closedloop} contracts globally on the parameter box $[\omega_{\min},\omega_{\max}]\times[\rho_{\mathrm{lo}},\rho_{\mathrm{hi}}]$, with the clip a nonexpansive projection (Corollary~\ref{cor:global}) & outside the box the gate and the measured-product hypothesis apply; the basin is the whole box \\
-moving targets & fixed-protocol grid, 27 configurations & unanchored information-form leaky RLS wins $12/18$ moving-target configurations, but all $12$ are small-margin (isotropic $2.1\%$, rank-deficient $0.8\%$ tie); SPAR wins the ill-conditioned ones by $2\times$ and the moving-target mean by $9.3\%$, and all $9$ static-target covariance-rotation configurations \\
-strength rule & onset guard; average effect measured by ablation & freezing it lowers mean MSE by $2.2\%$; its value is the transient guard, not a continuous tracking gain \\
-detector timescale & two-scale residual EMA, $h_f = 30$, $h_{\mathrm{slow}} = 20{,}000 \approx 2T$; a scale-free sticky floor (frozen while an excess is present) handles sustained drift & the fixed-horizon detector under-opens once a drift persists beyond $h_{\mathrm{slow}}$, while the sticky-floor variant keeps the window open and halves the sustained-drift tail MSE \\
-baseline protocol & best single hyperparameter per family & SGD at $\mathrm{lr}=0.05$ diverges on all $45$ isotropic runs; the causal-$q$ Kalman selects $q=10^{-6}$ on the warm-up and is degenerate (Online Appendix~\ref{app:protocol}) \\
-BCI IV & 9 subjects per data set; reduced window range for the short streams; causal and transductive alignment reported separately & $0.816$ uses session-level transductive alignment; the strictly causal head reaches $0.810$ with a causal end-to-end Hedge mixture ($0.800$ for causal SPAR-Pull), against $0.811$ for causal WiSE-FT \\
-electricity & three percentile clients plus a seeded six-client random sample and a $1\to12$-step horizon sweep & the random sample confirms the transfer is not percentile-specific (SPAR-Pull within $11\%$ of the per-client oracle leaky window; SPAR-EG$^+$ within $1.6$--$2.2\%$ on two sampled clients); at $h=12$ the SPAR-Pull gap widens to $37\%$ and the Kalman is weakest; the script accepts any client indices \\
-Lean artifact & algebraic core, refresh chain, regret bounds, coupled contraction & probabilistic concentration, RMT convergence, and Davis--Kahan are pen-and-paper (Appendix~\ref{app:lean}) \\
-\bottomrule
-\end{tabular}
-\end{table}
+Empirically, each online mechanism has a clear operating regime.
+The strength estimator acts as a warm-up onset guard against an oversized anchor rather than a continuous tracking gain (freezing it lowers grid-average MSE by $2.2\%$), and the two-scale residual detector with slow EMA $h_{\mathrm{slow}} = 20{,}000$ relies on its sticky floor to keep the window open once drift persists beyond $h_{\mathrm{slow}}$.
+Consistent with Proposition~\ref{prop:conflict} and Appendix~\ref{app:proof-sign}, short BCI IV streams ($T \approx 300$) fall below the plug-in crossover horizon, favoring fixed shrinkage on 2a and transductive alignment ($0.816$ vs.\ $0.810$ causal) on 2b, while smooth multi-step horizons on the electricity panel favor long fixed windows over rapid adaptation.
 
 \section{Conclusion}
 The finite-cadence refresh equilibrium characterizes both the tracking lag and the variance reduction of prior-anchored streaming ridge regression in closed form, and the optimal forgetting window follows by minimizing the cycle-averaged risk.
@@ -579,7 +566,7 @@ The Lean artifact formalizes the algebraic core, the refresh chain, the regret b
 The coupled stationary law is the unique fixed point of the composition of the two target maps, a contraction at the coupling rate $L_{\omega\rho}L_{\rho\omega}<1$; it is given by the convergent fixed-point series $\rho^*=\rho_0+\sum_{m\ge0}(\rho_{m+1}-\rho_m)$, and no single elementary closed form is available because the defining equation is transcendental.
 The stochastic law's mean is that fixed point, with second moment bounded by Proposition~\ref{prop:fluct}.
 
-\acks{The author designed the method, implemented the system, ran the experiments, and verified all results. LLM assistants (GLM-5.3, DeepSeek V4.1 Flash) were used for coding, the Lean 4 formalization, and \LaTeX{} preparation. The author is responsible for all content. Funding: none. Competing interests: none.}
+\acks{Huge thanks to Scott Moeller and Bhaskar Krishnamachari for auditing the Lean 4 artifact before it went out. Their cLEANsheet was especially helpful: it pushed me to add the $D$-dimensional squared-loss instantiation, general $K$-expert Hedge convexity, explicit step-size contraction bounds, and non-vacuity witnesses. The author designed the method, implemented the system, ran the experiments, and verified all results. LLM assistants (GLM-5.3, DeepSeek V4.1 Flash, Gemini 4 Hydrogen) were used for coding, the Lean 4 formalization, and \LaTeX{} preparation. The author is responsible for all content. Funding: none. Competing interests: none.}
 
 \appendix
 \input{appendix}
