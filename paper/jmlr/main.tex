@@ -19,6 +19,11 @@
   \hfill\ensuremath{\square}\par\medskip
 }
 \newcounter{algorithm}
+\makeatletter
+\def\ftype@algorithm{4}
+\def\ext@algorithm{loa}
+\newenvironment{algfloat}[1][t]{\@float{algorithm}[#1]}{\end@float}
+\makeatother
 
 \newcommand{\E}{\mathbb{E}}
 \newcommand{\R}{\mathbb{R}}
@@ -205,6 +210,7 @@ The reference branch compares against the slow copy $G_{\mathrm{ref}}$ rather th
 No branch inverts $\bar A_t$, so the rule is invariant to feature rescaling and immune to the rank-deficient trace blow-up.
 The legacy parameter-unit form (with $\mathrm{tr}(\bar A^{-1})$) is reported only as an ablation (Online Appendix~\ref{app:hyper}).
 
+\begin{algfloat}[t]
 \refstepcounter{algorithm}\label{alg:spar-pull}
 \noindent\begin{minipage}{\textwidth}
 \hrule\vspace{3pt}
@@ -232,6 +238,7 @@ The legacy parameter-unit form (with $\mathrm{tr}(\bar A^{-1})$) is reported onl
 }
 \vspace{2pt}\hrule
 \end{minipage}
+\end{algfloat}
 
 \begin{table}[t]
 \centering
