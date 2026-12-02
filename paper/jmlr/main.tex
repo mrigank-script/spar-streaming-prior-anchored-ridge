@@ -33,6 +33,7 @@
 \ShortHeadings{Finite-Cadence Equilibria for Prior-Anchored Ridge}{Singh}
 \firstpageno{1}
 
+% Hold fast against drift. Bounds verified by pytest and Lean 4; remaining typos unverified.
 \begin{document}
 \title{Finite-Cadence Refresh Equilibria for Streaming Prior-Anchored Ridge: A Closed-Form Forgetting Window and Spectral Correction}
 \author{\name Mrigank Shekhar Singh \email mrigank.codes@gmail.com \\
@@ -65,7 +66,7 @@ Rather than proposing an ad hoc tuning heuristic, we analyze the closed-loop dyn
 At refresh cadence $k$ the moving-frame anchor offset follows an affine recursion whose fixed point gives the exact tracking lag and whose variance factor gives the retained noise reduction.
 Minimizing the cycle-averaged risk yields the optimal forgetting window in closed form.
 A separable-covariance deterministic equivalent then extends the law to finite dimension, where the finite window renormalizes the anchor strength and amplifies the risk by a scalar factor.
-The calibrated method, SPAR, implements these results; the experiments test the theory on synthetic and real streams.
+The calibrated method, SPAR (true to its nautical namesake, mooring the current fit against stream drift), implements these results; the experiments test the theory on synthetic and real streams.
 
 \needspace{4\baselineskip}
 \emph{Contributions.}
@@ -587,7 +588,7 @@ The coupled stationary law is the unique fixed point of the composition of the t
 The stochastic law's mean is that fixed point, with second moment bounded by Proposition~\ref{prop:fluct}.
 
 \clearpage
-\acks{The author designed the method, implemented the system, ran the experiments, and verified all results. LLM assistants (GLM-5.3, DeepSeek V4.1 Flash, Gemini 4 Hydrogen) were used for coding, the Lean 4 formalization, and \LaTeX{} preparation. The author is responsible for all content. Funding: none. Competing interests: none.}
+\acks{Huge thanks to Scott Moeller and Bhaskar Krishnamachari for auditing the Lean 4 artifact before it went out. Their cLEANsheet was especially helpful: it pushed me to add the $D$-dimensional squared-loss instantiation, general $K$-expert Hedge convexity, explicit step-size contraction bounds, and non-vacuity witnesses. The author designed the method, implemented the system, ran the experiments, and verified all results. LLM assistants (GLM-5.3, DeepSeek V4.1 Flash, Gemini 4 Hydrogen) were used for coding, the Lean 4 formalization, and \LaTeX{} preparation. The author is responsible for all content. Funding: none. Competing interests: none.}
 
 \appendix
 \input{appendix}
