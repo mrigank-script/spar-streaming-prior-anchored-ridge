@@ -33,7 +33,7 @@
 \ShortHeadings{Finite-Cadence Equilibria for Prior-Anchored Ridge}{Singh}
 \firstpageno{1}
 
-% Hold fast against drift. Bounds verified by pytest and Lean 4; remaining typos unverified.
+% If you are reading this, pray for the donut lord.
 \begin{document}
 \title{Finite-Cadence Refresh Equilibria for Streaming Prior-Anchored Ridge: A Closed-Form Forgetting Window and Spectral Correction}
 \author{\name Mrigank Shekhar Singh \email mrigank.codes@gmail.com \\
@@ -513,7 +513,7 @@ SPAR-Pull & $0.306$ & $0.100$ & $1.22$ \\
 The stability gap between the covariance and information forms stems from how each handles unexcited directions.
 In covariance form, reducing $\lambda$ from $0.997$ (nominal window $333$) to $0.99$ (window $100$) raises the 27-configuration mean MSE from $0.555$ to $182$ and then to $1.2 \times 10^6$ (diverging in all $135$ main-grid and $20$ stress-suite runs).
 Because any component invisible to the rank-one downdate is multiplied by $(1{-}\omega)^{-1}$ at each step, errors grow as $(1{-}\omega)^{-t}$.
-On full-rank spectra, this unstable component arises from asymmetric roundoff in the iterated inverse, and per-step symmetrization restores stability at every window tested ($0.61$ at $\lambda = 0.99$, $D = 128$). On rank-deficient spectra it is the dead directions themselves, which inflate deterministically even under symmetrization (stable on all 90 full-rank runs, divergent on 42 of 45 rank-deficient). The anchored information form never iterates an inverse and is immune to both. Neither directional forgetting nor any SPAR method diverged in any configuration (Online Appendix Figure~\ref{fig:cliffapp}).
+On full-rank spectra, this unstable component arises from asymmetric roundoff in the iterated inverse, and per-step symmetrization restores stability at every window tested ($0.61$ at $\lambda = 0.99$, $D = 128$). On rank-deficient spectra it is the dead directions themselves, which inflate deterministically even under symmetrization (stable on all 90 full-rank runs, divergent on 42 of 45 rank-deficient). The anchored information form never iterates an inverse and keeps an even keel across both regimes: neither directional forgetting nor any SPAR variant capsized or diverged in any configuration (Online Appendix Figure~\ref{fig:cliffapp}).
 
 Exponentiated-gradient weights over $K = 5$ expert paths (batch-solved leaky windows plus the frozen anchor), with the anytime rate $\varsigma_t = \sqrt{\ln K / S_t}$, attain $0.358/1.27$ with no tuning, within $17\%$ of the plug-in rule; on oscillating streams the mixture is within $2.4\%$ of the best single window ($6.36$ vs.\ $6.21$).
 Adding the SPAR-Pull trajectory itself as a sixth expert (SPAR-EG$^+$) attains $0.297$ mean MSE ($1.22$ worst-case), $2.9\%$ below the plug-in method, so the Proposition~\ref{prop:ocowrap}(ii) guarantee holds relative to a pool containing the plug-in method. The gain appears in 11 of 27 configurations (paired $t$ $p = 0.032$; Wilcoxon $p = 0.61$).
@@ -585,7 +585,7 @@ The random-matrix correction extends the law to finite dimension, where the anch
 The Lean artifact formalizes the algebraic core, the refresh chain, the regret bounds, and the coupled contraction.
 
 The coupled stationary law is the unique fixed point of the composition of the two target maps, a contraction at the coupling rate $L_{\omega\rho}L_{\rho\omega}<1$; it is given by the convergent fixed-point series $\rho^*=\rho_0+\sum_{m\ge0}(\rho_{m+1}-\rho_m)$, and no single elementary closed form is available because the defining equation is transcendental.
-The stochastic law's mean is that fixed point, with second moment bounded by Proposition~\ref{prop:fluct}.
+The stochastic law's mean is that fixed point, with second moment bounded by Proposition~\ref{prop:fluct}. True to both senses of its name, SPAR holds fast to the anchor along quiet directions and spars with incoming drift only where the data earns it.
 
 \clearpage
 \acks{Huge thanks to Scott Moeller and Bhaskar Krishnamachari for auditing the Lean 4 artifact before it went out. Their cLEANsheet was especially helpful: it pushed me to add the $D$-dimensional squared-loss instantiation, general $K$-expert Hedge convexity, explicit step-size contraction bounds, and non-vacuity witnesses. The author designed the method, implemented the system, ran the experiments, and verified all results. LLM assistants (GLM-5.3, DeepSeek V4.1 Flash, Gemini 4 Hydrogen) were used for coding, the Lean 4 formalization, and \LaTeX{} preparation. The author is responsible for all content. Funding: none. Competing interests: none.}
