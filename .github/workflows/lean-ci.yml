@@ -1,0 +1,20 @@
+name: Lean CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: theory/lean
+          use-github-cache: true
+          axiom-audit: true
+          axiom-audit-allow: propext,Classical.choice,Quot.sound
+      - name: Run transitive axiom check
+        working-directory: theory/lean
+        run: lake env lean SparTheorems/TestAx.lean
